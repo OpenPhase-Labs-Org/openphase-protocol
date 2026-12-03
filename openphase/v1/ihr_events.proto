@@ -41,6 +41,13 @@ package openphase.v1;
 message AtspmEvent {
   uint32 code = 1;        // IHR event code as observed; see EventType for names
   uint32 param = 2;       // IHR parameter as observed — semantics depend on `code`
+  // Position of this event in its intersection's event log: one continuous
+  // count per intersection that never restarts per batch, per poll, or per
+  // connection, so a consumer can tell when events are missing or out of order.
+  // Where the controller numbers its own log, that number is carried as
+  // observed; otherwise the producer assigns it, per intersection. Absent when
+  // the producer has no sequence to give.
+  optional uint64 sequence = 3;
 }
 
 // Indiana Hi-Resolution event log entry with a relative-time delta.
@@ -52,6 +59,13 @@ message CompactEvent {
   uint32 offset_ms = 1;   // Milliseconds from batch base_timestamp_ns (varint: 1-2 bytes for typical values)
   uint32 code = 2;        // IHR event code as observed; see EventType for names
   uint32 param = 3;       // IHR parameter as observed — semantics depend on `code`
+  // Position of this event in its intersection's event log: one continuous
+  // count per intersection that never restarts per batch, per poll, or per
+  // connection, so a consumer can tell when events are missing or out of order.
+  // Where the controller numbers its own log, that number is carried as
+  // observed; otherwise the producer assigns it, per intersection. Absent when
+  // the producer has no sequence to give.
+  optional uint64 sequence = 4;
 }
 
 // Indiana Hi-Resolution Data Logger event codes (Purdue/INDOT 2012 spec).

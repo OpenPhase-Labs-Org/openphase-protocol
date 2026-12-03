@@ -10,6 +10,7 @@ Per the IHR spec, an event-log entry is exactly two 8-bit fields: Event Code and
 |-------|---|------|-------|
 | `code` | 1 | uint32 | IHR Event Code as observed. See `EventType` for the names of codes the spec defines. |
 | `param` | 2 | uint32 | IHR Parameter as observed. Semantics depend on `code` — phase #, detector #, preempt #, overlap #, etc. |
+| `sequence` | 3 | optional uint64 | The event's position in its intersection's event log. See [Sequence](#sequence). |
 
 ### Values outside the spec's range
 
@@ -28,8 +29,30 @@ Used inside `CompactEventBatch` (in `common.proto`) and `FaultSnapshot.recent_ev
 | `offset_ms` | 1 | uint32 | Milliseconds from the batch's `base_timestamp_ns` (varint, typically 1-2 bytes) |
 | `code` | 2 | uint32 | Same as `AtspmEvent.code` |
 | `param` | 3 | uint32 | Same as `AtspmEvent.param` |
+| `sequence` | 4 | optional uint64 | Same as `AtspmEvent.sequence` |
 
 Absolute time = `base_timestamp_ns + (offset_ms * 1_000_000)`.
+
+## Sequence
+
+Every event can carry its position in its intersection's event log. The sequence is
+**one continuous count per intersection**. It does not restart per batch, per poll,
+or per connection, so after a lost connection the next event's sequence shows
+exactly how many events were missed, and an event that arrives out of order is
+known by its number rather than guessed from its timestamp.
+
+- **Controller-numbered logs.** Where the controller numbers its own log (MaxTime's
+  XML and JSON log queries do), the producer carries that number **as observed**.
+- **Otherwise** the producer assigns the sequence, per intersection, continuing
+  across batches, polls, and connections.
+- **Next-generation controllers and sidecars** number events at the source, so
+  gaps and reordering are visible end to end.
+- **Absent** means the producer has no sequence to give. A consumer then cannot
+  detect gaps for that intersection, and should say so rather than assume none.
+
+A sequence that jumps forward is a gap; one that repeats is a duplicate; one that
+goes backwards is a reset or a replay. Each is evidence about the path the events
+took, and a consumer reports it rather than repairing it.
 
 ## `EventType` enum
 
